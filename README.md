@@ -3,6 +3,8 @@
 A 60.5M-parameter Transformer trained from scratch in PyTorch. FastAPI serves translations on CPU, HTML provides
 the UI, and GitHub Actions tests and packages both.
 
+**Live demo:** [anshbhavsar1654.github.io/en-gu-transformer](https://anshbhavsar1654.github.io/en-gu-transformer) (the first load can take up to 30 seconds)
+
 **What is your name?** → તમારું નામ શું છે?
 
 On the original 2,000-sentence Kaggle test split, beam search (beam 5) scored **16.68 BLEU**, **40.48 chrF++**, and
