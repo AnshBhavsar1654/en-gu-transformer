@@ -1,9 +1,9 @@
-# Local stack: inference API + Streamlit UI.
+# Local stack: inference API with integrated HTML UI.
 #
 #   python -m en_gu fetch-model      # once: copy the registry champion to models/best.pt
 #   docker compose up --build
 #
-# UI: http://localhost:8501   API: http://localhost:8000/docs   Metrics: http://localhost:8000/metrics
+# UI: http://localhost:8000   API: http://localhost:8000/docs   Metrics: http://localhost:8000/metrics
 
 services:
   api:
@@ -24,20 +24,6 @@ services:
       timeout: 5s
       start_period: 120s
       retries: 3
-    restart: unless-stopped
-
-  ui:
-    build:
-      context: .
-      target: ui
-    image: en-gu-ui:local
-    ports:
-      - "8501:8501"
-    environment:
-      EN_GU_API_URL: http://api:8000
-    depends_on:
-      api:
-        condition: service_healthy
     restart: unless-stopped
 
   prometheus:

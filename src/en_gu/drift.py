@@ -48,7 +48,7 @@ def build_reference(checkpoint, validation, size):
 
 
 def read_events(path):
-    """Read local mixed stdout or a gcloud logging read JSON array."""
+    """Read local mixed stdout or a structured logging JSON array."""
     content = path.read_text(encoding="utf-8-sig").lstrip()
     if content.startswith("["):
         records = json.loads(content)

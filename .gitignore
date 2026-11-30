@@ -18,3 +18,5 @@ mlflow.db
 mlartifacts/
 models/
 data/feedback/
+
+.env.oracle

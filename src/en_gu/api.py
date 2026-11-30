@@ -26,7 +26,7 @@ from contextlib import asynccontextmanager, suppress
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from en_gu import __version__
@@ -36,6 +36,8 @@ from en_gu.metrics import ServiceMetrics
 from en_gu.serving import SERVE_CONFIGS, Translator, serve_settings
 from en_gu.telemetry import emit, hash_input, language_factory
 from en_gu.textutils import split_sentences
+
+STATIC_INDEX = os.path.join(os.path.dirname(__file__), "static", "index.html")
 
 log = logging.getLogger(__name__)
 REQUEST_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
@@ -194,6 +196,13 @@ def create_app(cfg=None, translator=None, background=True):
     @app.get("/metrics", include_in_schema=False)
     def prometheus_metrics():
         return Response(metrics.render(), media_type=metrics.content_type)
+
+    @app.get("/", response_class=HTMLResponse, include_in_schema=False)
+    def index():
+        if os.path.isfile(STATIC_INDEX):
+            with open(STATIC_INDEX, encoding="utf-8") as f:
+                return HTMLResponse(f.read())
+        return HTMLResponse("<h1>English → Gujarati Translation API</h1><p>Visit <a href='/docs'>/docs</a>.</p>")
 
     @app.get("/health")
     def health():

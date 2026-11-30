@@ -2,8 +2,7 @@
 #
 # Targets:
 #   api        inference API; the model is mounted at /models/best.pt   (docker compose uses this)
-#   api-baked  same, with models/best.pt copied into the image           (for hosts without volumes, e.g. Cloud Run)
-#   ui         Streamlit front end, a thin client of the API (no torch)
+# HTML interface is served by the API.
 #
 #   python -m en_gu fetch-model                     # writes models/best.pt (+ version sidecar) from the registry
 #   docker build --target api --build-arg GIT_SHA=$(git rev-parse HEAD) -t en-gu-api .
@@ -52,23 +51,3 @@ LABEL org.opencontainers.image.source="https://github.com/AnshBhavsar1654/en-gu-
       org.opencontainers.image.revision="${GIT_SHA}"
 ENV EN_GU_BUILD_SHA=${GIT_SHA}
 CMD ["python", "-m", "en_gu", "serve", "--host", "0.0.0.0"]
-
-# ---------------------------------------------------------------------------- api-baked: model inside the image
-FROM api AS api-baked
-COPY --chown=app:app models/best.pt* /models/
-
-# ---------------------------------------------------------------------------- ui: Streamlit client
-FROM python:${PYTHON_VERSION}-slim AS ui
-ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1 PYTHONUNBUFFERED=1
-RUN pip install "streamlit>=1.40.0" "httpx>=0.27" \
-    && useradd --create-home --uid 10001 app
-WORKDIR /app
-# In API mode the app needs nothing from the package (STANDALONE=1 is not supported in this image: no torch)
-COPY app.py ./
-ENV EN_GU_API_URL=http://api:8000
-USER app
-EXPOSE 8501
-HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=4)"
-CMD ["streamlit", "run", "app.py", "--server.address=0.0.0.0", "--server.port=8501", "--server.headless=true", \
-     "--browser.gatherUsageStats=false"]

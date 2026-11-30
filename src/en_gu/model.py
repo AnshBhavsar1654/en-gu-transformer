@@ -1,6 +1,6 @@
 """Transformer encoder-decoder for English -> Gujarati translation.
 
-Training, evaluation and the Streamlit app all import this module, so they always use
+Training, evaluation and the HTML app all import this module, so they always use
 the exact same architecture and decoding code.
 """
 

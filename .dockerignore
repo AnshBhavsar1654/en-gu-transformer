@@ -1,4 +1,4 @@
-# Keep the build context small: only src/, configs/, app.py, pyproject.toml, README.md and models/ are used.
+# Keep the build context small: only src/, configs/, pyproject.toml, README.md and models/ are used.
 .git
 .github
 .venv

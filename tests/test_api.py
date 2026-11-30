@@ -65,6 +65,13 @@ def test_health_ready_and_info(client, translator):
     assert client.get("/info").json()["instance"] == info["instance"]  # same process, same id
 
 
+def test_root_serves_html(client):
+    r = client.get("/")
+    assert r.status_code == 200
+    assert "text/html" in r.headers["content-type"]
+    assert "English" in r.text and "Gujarati" in r.text
+
+
 def test_info_reports_the_cloud_run_revision(serve_cfg, translator, monkeypatch):
     monkeypatch.setenv("K_REVISION", "en-gu-api-abc1234-1")
     with TestClient(create_app(serve_cfg, translator=translator)) as c:

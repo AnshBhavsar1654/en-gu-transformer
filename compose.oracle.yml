@@ -1,0 +1,33 @@
+# Standalone production stack: docker compose --env-file .env.oracle -f compose.oracle.yml up -d
+services:
+  api:
+    image: ${EN_GU_IMAGE:?Set EN_GU_IMAGE to a published image tagged with its commit SHA}
+    restart: unless-stopped
+    environment:
+      EN_GU_MODEL_SOURCE: path
+      EN_GU_MODEL_PATH: /models/best.pt
+      EN_GU_FEEDBACK_DB: /data/feedback.db
+    volumes:
+      - ./models:/models:ro
+      - feedback:/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN to your DNS hostname}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/oracle/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+volumes:
+  feedback:
+  caddy_data:
+  caddy_config:

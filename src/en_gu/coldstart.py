@@ -1,7 +1,7 @@
 """Measure cold starts of a deployed (scale-to-zero) API: how long the first request after idling takes.
 
-Cloud Run stops idle instances after a while (typically ~15 minutes without requests), so each sample waits
-`--idle-minutes`, then times one translation from the moment it is sent until the answer arrives (Cloud Run holds
+On hosts that stop idle instances, each sample waits `--idle-minutes`, then times a translation.
+The hosting platform may hold
 the request while the new instance starts and loads the model). `/info` then tells whether a fresh instance really
 answered (new instance id, uptime shorter than the request) and how long the model load took inside it.
 

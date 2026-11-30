@@ -1,6 +1,6 @@
 # English → Gujarati Neural Machine Translation
 
-A 60.5M-parameter Transformer trained from scratch in PyTorch. FastAPI serves translations on CPU, Streamlit provides
+A 60.5M-parameter Transformer trained from scratch in PyTorch. FastAPI serves translations on CPU, HTML provides
 the UI, and GitHub Actions tests and packages both.
 
 **What is your name?** → તમારું નામ શું છે?
@@ -21,7 +21,7 @@ curl -fL https://huggingface.co/ansh164/english-gujarati-transformer/resolve/mai
 docker compose up --build
 ```
 
-Open the [Streamlit UI](http://localhost:8501) or [API docs](http://localhost:8000/docs).
+Open the [HTML UI](http://localhost:8000) or [API docs](http://localhost:8000/docs).
 
 ```bash
 curl -fsS http://localhost:8000/translate \
@@ -35,7 +35,7 @@ Use `/health` for liveness, `/ready` for model readiness, `/info` for model and 
 Prometheus. [Serving configuration](configs/serve.yaml)
 
 For a native run, use `python -m pip install -e ".[serve]"`, then run
-`EN_GU_MODEL_PATH=models/best.pt python -m en_gu serve` and `python -m streamlit run app.py` in separate terminals.
+`EN_GU_MODEL_PATH=models/best.pt python -m en_gu serve`.
 
 ## Train and test
 
@@ -81,16 +81,18 @@ python -m en_gu.quality_canary --url http://localhost:8000 --min-chrf 43.4475811
 ```
 
 Telemetry uses aggregate statistics and a keyed input hash. Raw translation text is kept only when a user submits
-a correction, with a default 90-day retention period. Feedback storage is local to each Cloud Run instance.
+a correction, with a default 90-day retention period. Feedback storage is persisted in a Docker volume on the Oracle VM.
 [Golden-set baseline](monitoring/golden-baseline.json) · [Monitoring runbook](RUNBOOKS.md#monitoring)
 
 ## CI and deployment
 
-GitHub Actions runs lint, tests, and a container smoke test, then publishes images from `main`. With Google Cloud
-configured, CD deploys to staging and then to production after approval. Production uses a tagged canary and restores
-the prior revision if rollout checks fail. Cloud Run supports a Hub download, a Cloud Storage mount, or a baked
-checkpoint. [CI](.github/workflows/ci.yml) · [CD](.github/workflows/cd.yml) ·
-[GitHub setup](scripts/setup_github.sh) · [Google Cloud setup](scripts/setup_gcp_cicd.sh) · [Runbooks](RUNBOOKS.md)
+GitHub Actions runs lint, tests, and a container smoke test. CD publishes AMD64
+and ARM64 images to GitHub Container Registry; it does not provision cloud
+resources or deploy automatically. Oracle Ampere VMs use ARM64.
+
+Deploy on an Oracle Always Free VM using [the runbook](RUNBOOKS.md).
+The model is mounted locally; Hugging Face is only an optional public model
+download source, not an app hosting dependency.
 
 ## License
 

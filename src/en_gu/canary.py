@@ -1,6 +1,6 @@
 """Canary check for a progressive rollout: probe the new revision (and the one it replaces) for a fixed window.
 
-While a new Cloud Run revision gets a small share of production traffic, this sends a steady trickle of real
+While a new container hosting revision gets a small share of production traffic, this sends a steady trickle of real
 translations to it through its tag URL (and, if given, to the stable revision's tag URL for comparison). The canary
 passes when the new revision's error rate stays under a limit and its p95 latency is not clearly worse than the
 stable revision's. Uses only the standard library, so it runs on a bare CI runner:

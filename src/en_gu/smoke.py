@@ -49,7 +49,7 @@ def check(condition, message):
 
 
 def wait_until_up(base_url, timeout, interval=1.0):
-    """Poll /health until the process answers (a new container or Cloud Run instance takes a moment)."""
+    """Poll /health until the process answers (a new container or container hosting instance takes a moment)."""
     deadline = time.monotonic() + timeout
     while True:
         try:

@@ -15,7 +15,7 @@ serve:
   device: cpu                  # cpu | cuda | auto
   threads: null                # torch intra-op threads; null = torch default (all cores)
   limits:
-    max_chars: 2000            # same limit as the Streamlit text box
+    max_chars: 2000            # same limit as the HTML text box
     max_sentences: 40          # after sentence splitting
     min_beam: 1
     max_beam: 8

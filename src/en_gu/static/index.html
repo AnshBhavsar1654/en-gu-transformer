@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>English → Gujarati Neural Translation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Gujarati:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #e8590c;
+      --primary-hover: #d9480f;
+      --primary-light: #fff4e6;
+      --accent: #f59f00;
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --border-focus: #e8590c;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+      --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+      --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      color: var(--text-main);
+      min-height: 600px;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+    }
+
+    header {
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 1.5rem;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .header-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .logo-area {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .logo-badge {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: white;
+      font-weight: 700;
+      font-size: 1.1rem;
+      padding: 0.4rem 0.65rem;
+      border-radius: 8px;
+      letter-spacing: -0.5px;
+    }
+
+    .title-group h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .tag {
+      font-size: 0.75rem;
+      background: var(--primary-light);
+      color: var(--primary);
+      padding: 0.15rem 0.5rem;
+      border-radius: 20px;
+      font-weight: 600;
+    }
+
+    .header-links {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+    }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.825rem;
+      color: var(--text-muted);
+      background: #f1f5f9;
+      padding: 0.25rem 0.75rem;
+      border-radius: 20px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #94a3b8;
+    }
+
+    .status-dot.ready {
+      background: var(--success);
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.2);
+    }
+
+    .status-dot.error {
+      background: var(--danger);
+    }
+
+    .link-btn {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: color 0.15s;
+    }
+
+    .link-btn:hover {
+      color: var(--primary);
+    }
+
+    main {
+      flex: 1;
+      max-width: 1200px;
+      width: 100%;
+      margin: 2rem auto;
+      padding: 0 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    /* Translation Panel */
+    .translator-card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .card-topbar {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      padding: 0.75rem 1.5rem;
+      background: #fafafa;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .lang-label {
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .direction-icon {
+      color: var(--text-muted);
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .panels-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      min-height: 280px;
+    }
+
+    .panel {
+      display: flex;
+      flex-direction: column;
+      padding: 1.25rem 1.5rem;
+      position: relative;
+    }
+
+    .source-panel {
+      border-right: 1px solid var(--border);
+    }
+
+    .target-panel {
+      background-color: #fafbfc;
+    }
+
+    textarea {
+      width: 100%;
+      height: 100%;
+      min-height: 180px;
+      border: none;
+      outline: none;
+      resize: none;
+      font-family: inherit;
+      font-size: 1.1rem;
+      line-height: 1.6;
+      color: var(--text-main);
+      background: transparent;
+    }
+
+    textarea::placeholder {
+      color: #94a3b8;
+    }
+
+    .target-output {
+      font-family: 'Noto Sans Gujarati', system-ui, sans-serif;
+      font-size: 1.25rem;
+      line-height: 1.7;
+      color: var(--text-main);
+      min-height: 180px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      user-select: text;
+    }
+
+    .target-output.placeholder {
+      color: #94a3b8;
+      font-family: 'Inter', sans-serif;
+      font-size: 1.1rem;
+    }
+
+    .panel-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 1rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid #f1f5f9;
+    }
+
+    .char-count {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .char-count.limit-near {
+      color: var(--primary);
+    }
+
+    .action-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .icon-btn {
+      background: none;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 0.4rem 0.65rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      transition: all 0.15s;
+    }
+
+    .icon-btn:hover {
+      background: #f1f5f9;
+      color: var(--text-main);
+      border-color: var(--border);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Controls Bar */
+    .controls-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem 1.5rem;
+      background: white;
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .settings-group {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 0.875rem;
+    }
+
+    .settings-group label {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    select {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.4rem 0.75rem;
+      font-family: inherit;
+      font-size: 0.875rem;
+      color: var(--text-main);
+      outline: none;
+      cursor: pointer;
+    }
+
+    select:focus {
+      border-color: var(--primary);
+    }
+
+    .btn-translate {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: white;
+      border: none;
+      padding: 0.65rem 1.75rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      box-shadow: 0 2px 4px rgba(232, 89, 12, 0.25);
+      transition: all 0.15s;
+    }
+
+    .btn-translate:hover {
+      box-shadow: 0 4px 8px rgba(232, 89, 12, 0.35);
+      transform: translateY(-1px);
+    }
+
+    .btn-translate:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-radius: 50%;
+      border-top-color: white;
+      animation: spin 0.8s linear infinite;
+      display: none;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Meta badges */
+    .meta-bar {
+      display: flex;
+      gap: 0.5rem;
+      font-size: 0.775rem;
+      color: var(--text-muted);
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .meta-badge {
+      background: #e2e8f0;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      font-weight: 500;
+    }
+
+    /* Example Chips */
+    .examples-section {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .examples-title {
+      font-size: 0.825rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .chips-wrapper {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .chip {
+      background: white;
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 0.35rem 0.75rem;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      user-select: none;
+    }
+
+    .chip:hover {
+      background: var(--primary-light);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    /* Feedback Box */
+    .feedback-card {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.5rem;
+      display: none;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .feedback-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .feedback-title {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .thumbs-row {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .thumb-btn {
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      padding: 0.35rem 0.75rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      color: var(--text-main);
+      transition: background 0.15s;
+    }
+
+    .thumb-btn:hover {
+      background: #e2e8f0;
+    }
+
+    .correction-box {
+      display: none;
+      flex-direction: column;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+    }
+
+    .correction-input {
+      padding: 0.5rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: 'Noto Sans Gujarati', inherit;
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    .correction-input:focus {
+      border-color: var(--primary);
+    }
+
+    .btn-submit-correction {
+      align-self: flex-start;
+      background: var(--text-main);
+      color: white;
+      border: none;
+      padding: 0.4rem 0.9rem;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      background: #1e293b;
+      color: white;
+      padding: 0.75rem 1.25rem;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      box-shadow: var(--shadow-lg);
+      transform: translateY(100px);
+      opacity: 0;
+      transition: all 0.25s ease;
+      z-index: 100;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .panels-grid {
+        grid-template-columns: 1fr;
+      }
+      .source-panel {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .card-topbar {
+        grid-template-columns: 1fr;
+        gap: 0.5rem;
+        text-align: center;
+      }
+      .direction-icon {
+        display: none;
+      }
+      .controls-bar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .btn-translate {
+        justify-content: center;
+      }
+    }
+  
+    :root { --primary:#176452; --primary-light:#edf5f2; --accent:#176452; --bg:#f3f6f5; --radius:8px; }
+    .logo-badge,.btn-translate { background:#176452; box-shadow:none; }
+    .translator-card { box-shadow:none; }
+    .tag { display:none; }
+    .examples-title { text-transform:none; letter-spacing:0; }
+    .chip { border-radius:5px; }
+    .status-dot { animation:none; }
+    button:focus-visible, textarea:focus-visible, input:focus-visible,select:focus-visible { outline:3px solid #176452; outline-offset:3px; }
+    @media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important; } }
+    @media(max-width:600px) { .header-container { gap:12px; flex-wrap:wrap; } .feedback-header { gap:12px; flex-wrap:wrap; } }
+</style>
+</head>
+<body>
+
+  <header>
+    <div class="header-container">
+      <div class="logo-area">
+        <div class="logo-badge">EN→GU</div>
+        <div class="title-group">
+          <h1>English to Gujarati <span class="tag">Transformer</span></h1>
+        </div>
+      </div>
+      <div class="header-links">
+        <div class="status-pill" id="statusPill">
+          <div class="status-dot" id="statusDot"></div>
+          <span id="statusText">Checking model...</span>
+        </div>
+        <a href="/docs" class="link-btn" target="_blank">API Docs</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="translator-card">
+      <div class="card-topbar">
+        <div class="lang-label">
+          <span>English</span>
+        </div>
+        <div class="direction-icon">→</div>
+        <div class="lang-label">
+          <span>ગુજરાતી (Gujarati)</span>
+        </div>
+      </div>
+
+      <div class="panels-grid">
+        <!-- Source English Panel -->
+        <div class="panel source-panel">
+          <textarea
+            id="sourceInput" aria-label="English text"
+            placeholder="Type or paste English text here... (Ctrl+Enter to translate)"
+            maxlength="2000"
+            autofocus
+          ></textarea>
+          <div class="panel-footer">
+            <span class="char-count" id="charCount">0 / 2000</span>
+            <div class="action-row">
+              <button class="icon-btn" id="btnClear" title="Clear text">Clear</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Target Gujarati Panel -->
+        <div class="panel target-panel">
+          <div class="target-output placeholder" id="targetOutput" lang="gu" aria-live="polite">
+            Translation will appear here...
+          </div>
+          <div class="panel-footer">
+            <div class="meta-bar" id="metaBar" style="visibility: hidden;">
+              <span class="meta-badge" id="latencyBadge">0 ms</span>
+              <span class="meta-badge" id="sentenceBadge">1 sentence</span>
+              <span class="meta-badge" id="versionBadge">v1</span>
+            </div>
+            <div class="action-row">
+              <button class="icon-btn" id="btnCopy" title="Copy to clipboard">
+                <span id="copyIcon">📋</span> Copy
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls-bar">
+        <div class="settings-group">
+          <label for="beamSelect">Decoding Mode:</label>
+          <select id="beamSelect">
+            <option value="1">Beam 1 (Fastest / Greedy)</option>
+            <option value="3">Beam 3 (Fast)</option>
+            <option value="5" selected>Beam 5 (Recommended)</option>
+            <option value="8">Beam 8 (Deep Search)</option>
+          </select>
+        </div>
+
+        <button class="btn-translate" id="btnTranslate">
+          <div class="spinner" id="spinner"></div>
+          <span id="btnText">Translate</span>
+          <span style="font-size: 0.75rem; opacity: 0.8; font-weight: 400; margin-left: 4px;">(Ctrl+↵)</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Example Chips -->
+    <div class="examples-section">
+      <div class="examples-title">Try an example:</div>
+      <div class="chips-wrapper" id="chipsWrapper">
+        <button class="chip" data-text="What is your name?">What is your name?</button>
+        <button class="chip" data-text="Can I get your contact number?">Can I get your contact number?</button>
+        <button class="chip" data-text="I am feeling very hungry.">I am feeling very hungry.</button>
+        <button class="chip" data-text="The train will arrive at the station in ten minutes.">The train will arrive at the station in ten minutes.</button>
+        <button class="chip" data-text="India won the cricket match by five wickets.">India won the cricket match by five wickets.</button>
+        <button class="chip" data-text="Please drink plenty of water during summer.">Please drink plenty of water during summer.</button>
+      </div>
+    </div>
+
+    <!-- Feedback section -->
+    <div class="feedback-card" id="feedbackCard">
+      <div class="feedback-header">
+        <span class="feedback-title">How was this translation?</span>
+        <div class="thumbs-row">
+          <button class="thumb-btn" id="btnThumbUp">👍 Accurate</button>
+          <button class="thumb-btn" id="btnThumbDown">👎 Could be better</button>
+        </div>
+      </div>
+
+      <div class="correction-box" id="correctionBox">
+        <input
+          type="text"
+          id="correctionInput" aria-label="Suggested Gujarati translation"
+          class="correction-input"
+          placeholder="Suggest a correct Gujarati translation (optional)..."
+        />
+        <button class="btn-submit-correction" id="btnSubmitCorrection">Submit Correction</button>
+      </div>
+    </div>
+  </main>
+
+  <div class="toast" id="toast" role="status">Translation copied!</div>
+
+  <script>
+    const sourceInput = document.getElementById('sourceInput');
+    const targetOutput = document.getElementById('targetOutput');
+    const charCount = document.getElementById('charCount');
+    const btnClear = document.getElementById('btnClear');
+    const btnCopy = document.getElementById('btnCopy');
+    const btnTranslate = document.getElementById('btnTranslate');
+    const spinner = document.getElementById('spinner');
+    const btnText = document.getElementById('btnText');
+    const beamSelect = document.getElementById('beamSelect');
+    const metaBar = document.getElementById('metaBar');
+    const latencyBadge = document.getElementById('latencyBadge');
+    const sentenceBadge = document.getElementById('sentenceBadge');
+    const versionBadge = document.getElementById('versionBadge');
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+    const toast = document.getElementById('toast');
+    const feedbackCard = document.getElementById('feedbackCard');
+    const btnThumbUp = document.getElementById('btnThumbUp');
+    const btnThumbDown = document.getElementById('btnThumbDown');
+    const correctionBox = document.getElementById('correctionBox');
+    const correctionInput = document.getElementById('correctionInput');
+    const btnSubmitCorrection = document.getElementById('btnSubmitCorrection');
+
+    let busy = false;
+    let ready = false;
+    btnTranslate.disabled = true;
+    let currentRequestId = null;
+    let currentTranslation = '';
+    let currentSource = '';
+    let currentModelVersion = '';
+
+    // Show toast notification
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+
+    // Health / Readiness check
+    async function checkReadiness() {
+      try {
+        const res = await fetch('/ready');
+        if (res.ok) {
+          const data = await res.json();
+          ready = true;
+          statusDot.className = 'status-dot ready';
+          statusText.textContent = 'Model Ready (' + (data.model_version || 'loaded') + ')';
+          btnTranslate.disabled = busy || !ready;
+        } else {
+          statusDot.className = 'status-dot';
+          statusText.textContent = 'Model loading...';
+          setTimeout(checkReadiness, 3000);
+        }
+      } catch (err) {
+        statusDot.className = 'status-dot error';
+        statusText.textContent = 'Backend offline';
+        setTimeout(checkReadiness, 5000);
+      }
+    }
+    checkReadiness();
+
+    // Character counter
+    sourceInput.addEventListener('input', () => {
+      const len = sourceInput.value.length;
+      charCount.textContent = `${len} / 2000`;
+      if (len > 1800) {
+        charCount.classList.add('limit-near');
+      } else {
+        charCount.classList.remove('limit-near');
+      }
+    });
+
+    // Clear text
+    btnClear.addEventListener('click', () => {
+      sourceInput.value = '';
+      charCount.textContent = '0 / 2000';
+      targetOutput.textContent = 'Translation will appear here...';
+      targetOutput.classList.add('placeholder');
+      metaBar.style.visibility = 'hidden';
+      feedbackCard.style.display = 'none';
+      sourceInput.focus();
+    });
+
+    // Copy translation
+    btnCopy.addEventListener('click', async () => {
+      if (targetOutput.classList.contains('placeholder') || !targetOutput.textContent.trim()) {
+        showToast('Nothing to copy yet');
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(targetOutput.textContent);
+        showToast('Copied to clipboard! 📋');
+      } catch (e) {
+        showToast('Failed to copy');
+      }
+    });
+
+    // Translate logic
+    async function performTranslation() {
+      if (busy || !ready) return;
+      const text = sourceInput.value.trim();
+      if (!text) {
+        showToast('Please enter text to translate');
+        return;
+      }
+
+      busy = true;
+      btnClear.disabled = true;
+      btnTranslate.disabled = true;
+      spinner.style.display = 'inline-block';
+      btnText.textContent = 'Translating...';
+
+      const beamSize = parseInt(beamSelect.value, 10);
+      const startTime = performance.now();
+
+      try {
+        const res = await fetch('/translate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: text, beam_size: beamSize })
+        });
+
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.detail || 'Translation error');
+        }
+
+        const data = await res.json();
+        currentRequestId = data.request_id;
+        currentTranslation = data.translation;
+        currentSource = text;
+        currentModelVersion = data.model_version;
+
+        targetOutput.textContent = data.translation;
+        targetOutput.classList.remove('placeholder');
+
+        // Update metadata
+        latencyBadge.textContent = `⚡ ${Math.round(data.latency_ms)} ms`;
+        sentenceBadge.textContent = `📄 ${data.n_sentences} sentence${data.n_sentences > 1 ? 's' : ''}`;
+        versionBadge.textContent = `🏷️ ${data.model_version}`;
+        metaBar.style.visibility = 'visible';
+
+        // Reveal feedback option
+        feedbackCard.style.display = 'flex';
+        correctionBox.style.display = 'none';
+        correctionInput.value = '';
+      } catch (err) {
+        showToast(err.message || 'Error occurred while translating');
+      } finally {
+        busy = false;
+        btnClear.disabled = false;
+        btnTranslate.disabled = busy || !ready;
+        spinner.style.display = 'none';
+        btnText.textContent = 'Translate';
+      }
+    }
+
+    btnTranslate.addEventListener('click', performTranslation);
+
+    // Ctrl+Enter or Cmd+Enter shortcut
+    sourceInput.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        performTranslation();
+      }
+    });
+
+    // Example Chips
+    document.querySelectorAll('.chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        sourceInput.value = chip.dataset.text;
+        sourceInput.dispatchEvent(new Event('input'));
+        performTranslation();
+      });
+    });
+
+    // Feedback handlers
+    async function submitFeedback(rating, corrected = null) {
+      if (!currentRequestId) return;
+      try {
+        const body = {
+          request_id: currentRequestId,
+          rating: rating,
+          model_version: currentModelVersion,
+          source_text: corrected ? currentSource : null,
+          translation: corrected ? currentTranslation : null,
+          corrected_translation: corrected
+        };
+        const res = await fetch('/feedback', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        if (!res.ok) throw new Error('Feedback failed');
+        if (res.ok) {
+          showToast('Thank you for your feedback! 🙏');
+          feedbackCard.style.display = 'none';
+        }
+      } catch (e) {
+        showToast('Could not save feedback');
+      }
+    }
+
+    btnThumbUp.addEventListener('click', () => submitFeedback('up'));
+    btnThumbDown.addEventListener('click', () => {
+      correctionBox.style.display = 'flex';
+      correctionInput.focus();
+    });
+
+    btnSubmitCorrection.addEventListener('click', () => {
+      const correction = correctionInput.value.trim();
+      submitFeedback('down', correction || null);
+    });
+  </script>
+</body>
+</html>

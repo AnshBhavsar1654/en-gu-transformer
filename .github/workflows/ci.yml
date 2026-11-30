@@ -77,15 +77,6 @@ jobs:
           build-args: GIT_SHA=${{ github.sha }}
           cache-from: type=gha,scope=api
           cache-to: type=gha,scope=api,mode=max
-      - name: Build ui image
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          target: ui
-          tags: en-gu-ui:ci
-          load: true
-          cache-from: type=gha,scope=ui
-          cache-to: type=gha,scope=ui,mode=max
       - name: Generate a tiny model with the image itself
         run: |
           mkdir -p models

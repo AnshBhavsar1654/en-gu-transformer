@@ -1,4 +1,4 @@
-"""Model loading and translation for the inference API (and the Streamlit app in standalone mode).
+"""Model loading and translation for the inference API (and the HTML app in standalone mode).
 
 The model can come from three places (`serve.model.source`):
 
@@ -30,7 +30,7 @@ log = logging.getLogger(__name__)
 SERVE_CONFIGS = ["configs/base.yaml", "configs/serve.yaml"]
 VERSION_SUFFIX = ".version.json"  # sidecar next to a fetched checkpoint: which registry version it is
 
-# Environment variables that override `serve:` settings (handy in containers and on Cloud Run)
+# Environment variables that override `serve:` settings (handy in containers and on container hosting)
 ENV_OVERRIDES = {
     "EN_GU_MODEL_SOURCE": ("model", "source"),
     "EN_GU_MODEL_PATH": ("model", "path"),

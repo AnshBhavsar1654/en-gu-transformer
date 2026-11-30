@@ -45,7 +45,7 @@ Example translations (beam 5):
 | The government has announced new schemes for farmers. | સરકારે ખેડૂતો માટે નવી યોજનાઓની જાહેરાત કરી છે. |
 | India won the cricket match by five wickets. | ભારતે આ મેચ પાંચ વિકેટથી જીતી હતી. |
 
-A Streamlit demo app is in the same repository.
+A HTML demo app is in the same repository.
 
 """
 

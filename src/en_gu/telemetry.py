@@ -108,7 +108,7 @@ def hash_input(text, key):
 
 
 def emit(event, **fields):
-    # Cloud Run parses single-line JSON on stdout into jsonPayload. Keep only allowlisted fields at call sites.
+    # container hosting parses single-line JSON on stdout into jsonPayload. Keep only allowlisted fields at call sites.
     print(
         json.dumps(
             {"event": event, "schema": 1, "timestamp": datetime.now(timezone.utc).isoformat(), **fields},
