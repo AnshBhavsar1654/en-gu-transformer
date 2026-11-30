@@ -1,0 +1,12 @@
+[
+  {
+    "name": "delete-old-images",
+    "action": {"type": "Delete"},
+    "condition": {"tagState": "any", "olderThan": "86400s"}
+  },
+  {
+    "name": "keep-recent-images",
+    "action": {"type": "Keep"},
+    "mostRecentVersions": {"keepCount": 3}
+  }
+]

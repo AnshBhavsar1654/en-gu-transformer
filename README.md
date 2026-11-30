@@ -86,11 +86,11 @@ a correction, with a default 90-day retention period. Feedback storage is persis
 
 ## CI and deployment
 
-GitHub Actions runs lint, tests, and a container smoke test. CD publishes AMD64
-and ARM64 images to GitHub Container Registry; it does not provision cloud
-resources or deploy automatically. Oracle Ampere VMs use ARM64.
+GitHub Actions runs lint, tests, and a container smoke test. On every push to `main`, CD publishes AMD64 and
+ARM64 images to GitHub Container Registry and deploys the AMD64 image to Cloud Run, which scales to zero
+([details and cost controls](deploy/gcp/README.md)).
 
-Deploy on an Oracle Always Free VM using [the runbook](RUNBOOKS.md).
+To self-host instead, use an Oracle Always Free ARM64 VM ([runbook](RUNBOOKS.md)).
 The model is mounted locally; Hugging Face is only an optional public model
 download source, not an app hosting dependency.
 
