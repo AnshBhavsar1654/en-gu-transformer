@@ -1,6 +1,6 @@
 # CD: every push to main
-#   CI (lint, tests, container smoke test) -> publish amd64+arm64 image to GHCR -> copy the amd64 image to
-#   Artifact Registry -> deploy to Cloud Run -> verify the new revision serves this commit.
+#   CI (lint, tests, container smoke test) -> publish the image to GHCR -> copy it to Artifact Registry
+#   -> deploy to Cloud Run -> verify the new revision serves this commit.
 # Cloud Run keeps serving the previous revision if the new one fails its /ready startup probe.
 # GCP auth is keyless (Workload Identity Federation), limited to this repository's main branch.
 
@@ -24,7 +24,7 @@ jobs:
 
   publish:
     needs: ci
-    if: github.ref == 'refs/heads/main'   # a manual run from another branch must not overwrite the :main tag
+    if: github.ref == 'refs/heads/main'   # GCP auth only trusts main, so other branches stop after CI
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -36,28 +36,22 @@ jobs:
         id: image
         shell: bash
         run: echo "name=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/en-gu-api" >> "$GITHUB_OUTPUT"
-      - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      # arm64 is for the Oracle Ampere option (RUNBOOKS.md); Cloud Run only uses amd64
       - uses: docker/build-push-action@v6
         with:
           context: .
           target: api
-          platforms: linux/amd64,linux/arm64
+          platforms: linux/amd64
           push: true
-          tags: |
-            ${{ steps.image.outputs.name }}:${{ github.sha }}
-            ${{ steps.image.outputs.name }}:main
+          tags: ${{ steps.image.outputs.name }}:${{ github.sha }}
           build-args: GIT_SHA=${{ github.sha }}
-          cache-from: |
-            type=gha,scope=api-multi
-            type=gha,scope=api
-          cache-to: type=gha,scope=api-multi,mode=max
+          cache-from: type=gha,scope=api   # same cache as the CI docker job, so this is a near-instant rebuild
+          cache-to: type=gha,scope=api,mode=max
 
   deploy:
     needs: publish
@@ -79,14 +73,14 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Copy the tested amd64 image to Artifact Registry
+      - name: Copy the tested image to Artifact Registry
         id: image
         shell: bash
         run: |
           gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
           source="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/en-gu-api:${GITHUB_SHA}"
           target="${REGION}-docker.pkg.dev/${PROJECT}/en-gu-demo/en-gu:${GITHUB_SHA}"
-          # Copy only the amd64 manifest (no rebuild, same digest); arm64 would double registry storage
+          # Copy the amd64 manifest only (no rebuild, same digest), leaving out build attestations
           digest=$(docker buildx imagetools inspect --raw "$source" \
             | jq -er '.manifests[] | select(.platform.os == "linux" and .platform.architecture == "amd64") | .digest')
           docker buildx imagetools create --tag "$target" "${source%:*}@${digest}"

@@ -83,16 +83,14 @@ python -m en_gu.quality_canary --url http://localhost:8000 --min-chrf 43.4475811
 ```
 
 Telemetry uses aggregate statistics and a keyed input hash. Raw translation text is kept only when a user submits
-a correction, with a default 90-day retention period. Feedback storage is persisted in a Docker volume on the Oracle VM.
+a correction, with a default 90-day retention period. On Cloud Run, feedback is stored in `/tmp` and is lost when the instance is replaced.
 [Golden-set baseline](monitoring/golden-baseline.json) · [Monitoring runbook](RUNBOOKS.md#monitoring)
 
 ## CI and deployment
 
-GitHub Actions runs lint, tests, and a container smoke test. On every push to `main`, CD publishes AMD64 and
-ARM64 images to GitHub Container Registry and deploys the AMD64 image to Cloud Run, which scales to zero
-([details and cost controls](deploy/gcp/README.md)).
-
-To self-host instead, use an Oracle Always Free ARM64 VM ([runbook](RUNBOOKS.md)).
+GitHub Actions runs lint, tests, and a container smoke test. On every push to `main`, CD publishes the image to
+GitHub Container Registry and deploys it to Cloud Run, which scales to zero. Operations, rollback, and cost
+controls are in [the runbook](RUNBOOKS.md).
 The model is mounted locally; Hugging Face is only an optional public model
 download source, not an app hosting dependency.
 

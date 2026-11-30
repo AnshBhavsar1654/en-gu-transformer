@@ -1,87 +1,86 @@
-# Oracle VM deployment
+# Cloud Run runbook
 
-This deployment uses one VM, Docker Compose, and Caddy for HTTPS. Nothing in
-CI/CD provisions resources or calls a cloud provider API. Image publication
-remains in GitHub Container Registry. The optional public model download remains
-on Hugging Face; app hosting does not use it.
+The translator runs on Cloud Run. Every push to `main` runs [cd.yml](.github/workflows/cd.yml): CI, then an image
+in GitHub Container Registry, which is copied to Artifact Registry and deployed. The last step checks that `/info`
+reports the pushed commit. If a new revision fails its `/ready` startup probe, Cloud Run keeps serving the
+previous one.
 
-## Provision the VM
+| | |
+|---|---|
+| Project / region / service | `vertex-488620` / `us-central1` / `en-gu-demo` |
+| URL | https://en-gu-demo-528862186397.us-central1.run.app (public), short link https://anshbhavsar1654.github.io/en-gu-transformer |
+| GitHub auth | Workload Identity Federation, limited to this repository's `main` branch. No stored key |
+| Deployer | `en-gu-deploy@`: `run.developer` on the service, `artifactregistry.writer` on the repository, `serviceAccountUser` on the runtime account |
+| Runtime | `en-gu-runtime@`: no project roles. The model downloads from Hugging Face at startup |
 
-In your Oracle account, create an Always Free eligible Ubuntu Ampere A1 VM in
-your home region, within the allowance shown in your console. Check the cost
-estimate and eligibility before creation. Free capacity is not guaranteed.
-Save your SSH private key locally. Allow SSH only from your IP in OCI ingress
-rules, and TCP 80/443 from the internet. Apply equivalent host firewall rules
-while keeping SSH accessible. Do not expose ports 8000, 3000, or 9090 publicly.
+The short link is [site/index.html](site/index.html), published by [pages.yml](.github/workflows/pages.yml).
 
-Install Docker Engine and the Compose plugin using Docker's Ubuntu instructions:
-https://docs.docker.com/engine/install/ubuntu/
-Verify with sudo docker version and sudo docker compose version.
+## Cost controls
 
-## Deploy
+- Scales to zero. At most one instance handles one request at a time, with a 60 s request timeout. CPU is billed
+  only during requests, and startup CPU boost is off. Worst case is one instance kept busy all month.
+- A Cloud Run spend-cap budget of INR 100 a month, plus a project-wide alert budget of INR 100.
+- The Artifact Registry cleanup policy ([cleanup-policy.json](deploy/gcp/cleanup-policy.json)) keeps the three
+  newest images and deletes older ones after a day. A revision can't be rolled back once its image is deleted.
+- Feedback is stored in `/tmp`, so it is lost whenever the instance is replaced.
+- No scheduled probes. If you set `PRODUCTION_API_URL`, `monitoring.yml` starts one cold instance a day.
 
-1. Clone the repository on the VM and enter its directory.
-2. Place your self-contained checkpoint at models/best.pt. You can transfer it
-   over SSH, or download the existing public checkpoint:
+## Rollback and emergency stop
 
-   ```bash
-   mkdir -p models
-   curl -fL --retry 3 https://huggingface.co/ansh164/english-gujarati-transformer/resolve/main/best.pt -o models/best.pt
-   ```
-
-3. Point a hostname's DNS A record at the VM's public IP.
-4. Copy .env.oracle.example to .env.oracle. Set DOMAIN to that hostname and
-   EN_GU_IMAGE to a successful CD image's full commit SHA tag. For a private GHCR
-   package, authenticate Docker first using a token with read:packages.
-5. Start the standalone production stack:
-
-   ```bash
-   sudo docker compose --env-file .env.oracle -f compose.oracle.yml pull
-   sudo docker compose --env-file .env.oracle -f compose.oracle.yml up -d
-   curl -f https://YOUR_HOSTNAME/ready
-   ```
-
-6. Open the HTTPS homepage and test translation, copy, feedback, and /info.
-   Caddy obtains certificates once DNS resolves and ports 80/443 are reachable.
-   A public domain/hostname is needed for this configuration.
-
-ARM64 image publication is configured in CD. Its first successful build is the
-compatibility check for the pinned PyTorch wheel on Oracle Ampere. If it fails,
-resolve the wheel availability before deployment; no ARM build has been verified
-locally.
-
-## Update and rollback
-
-Record the previous EN_GU_IMAGE before updating. Change it to the new SHA tag,
-then run pull and up -d again. Verify /ready and /info and test a translation.
-To roll back, restore the previous image tag and repeat. Keep checkpoints
-compatible with both images or restore the matching checkpoint as well.
-This single-VM update can briefly interrupt service.
-
-## Persistence and monitoring
-
-Feedback and Caddy certificates live in named volumes. Do not use down -v
-unless intentionally deleting them. Back up feedback with SQLite's backup API
-or while the API is stopped, and store backups off the VM.
-
-View logs with:
 ```bash
-sudo docker compose --env-file .env.oracle -f compose.oracle.yml logs --tail 100 api
+gcloud run revisions list --service en-gu-demo --project vertex-488620 --region us-central1
+gcloud run services update-traffic en-gu-demo --to-revisions REVISION=100 --project vertex-488620 --region us-central1
 ```
 
-For drift analysis, export API logs and run the existing report command:
+The next push to `main` routes all traffic back to the latest revision. To roll back permanently, revert the commit.
+
+Emergency stop: `gcloud run services delete en-gu-demo --project vertex-488620 --region us-central1`.
+Registry storage is billed until the images are deleted too.
+
+## Monitoring
+
+Logs:
+
+```bash
+gcloud run services logs read en-gu-demo --project vertex-488620 --region us-central1 --limit 100
+```
+
+Drift report from production traffic (the API logs structured JSON events, which Cloud Logging stores as
+`jsonPayload`):
+
 ```bash
 mkdir -p artifacts/monitoring
-sudo docker compose --env-file .env.oracle -f compose.oracle.yml logs --no-log-prefix api > artifacts/monitoring/traffic.log
-python -m en_gu.drift report --logs artifacts/monitoring/traffic.log
+gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.service_name="en-gu-demo" AND jsonPayload.schema=1' \
+  --project vertex-488620 --freshness 7d --format json > artifacts/monitoring/traffic.json
+python -m en_gu.drift report --logs artifacts/monitoring/traffic.json
 ```
-Logs rotate, so export regularly to preserve the desired analysis window.
-The GitHub golden-set monitoring job can target this VM by setting
-PRODUCTION_API_URL to its HTTPS URL. GCP log retrieval has been removed.
 
-## Existing external resources
+Cloud Logging keeps logs for 30 days by default. The golden-set job in `monitoring.yml` runs only if the
+`PRODUCTION_API_URL` repository variable is set.
 
-Removing repository files does not delete resources already created in any
-cloud account. If you previously provisioned services elsewhere, inspect and
-delete unused resources in that account separately. No account resources were
-changed by this repository migration.
+## Service or output regression
+
+Errors, slow responses, or degenerate output.
+
+1. Check `/ready` and `/info`, and that `build` is the expected commit.
+2. Read the logs (above) for exceptions and slow requests.
+3. If the latest deploy caused it, roll back (above) and fix forward on `main`.
+
+## Input drift
+
+1. Generate the drift report (above) and see which features moved.
+2. If users are sending a new kind of text, add similar examples to the next training run. Otherwise, no action.
+
+## Golden-set failure
+
+The daily canary scored below the floor in [golden-baseline.json](monitoring/golden-baseline.json) or couldn't
+reach the API.
+
+1. Open the failed `Production monitoring` run and its `golden-set-result` artifact.
+2. If the API was unreachable, treat it as a service regression. If quality dropped after a deploy that changed
+   the model, roll back.
+
+## Missing monitoring results
+
+The scheduled job hasn't published results. Check that `PRODUCTION_API_URL` is still set and that recent
+`Production monitoring` runs aren't failing or skipped.

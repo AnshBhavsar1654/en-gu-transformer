@@ -2,7 +2,7 @@
 # One-time GitHub setup for the CI/CD pipeline (needs the gh CLI, logged in as a repo admin):
 #   - branch protection on main: changes only through pull requests, the three CI checks must pass,
 #     no force pushes or deletions, and the rules apply to admins too (so nobody pushes to main directly);
-# Cloud deployment is managed manually on the Oracle VM.
+# Cloud Run deployment is automatic on every push to main (.github/workflows/cd.yml).
 #
 #   bash scripts/setup_github.sh                      # repo of the current checkout
 #   REPO=owner/name bash scripts/setup_github.sh
